@@ -1,0 +1,27 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: expense-service
+  
+  datasource:
+    url: jdbc:mysql://localhost:3306/expense_splitter?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: root
+    password: your_password_here
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    
+  # Connection pool settings (optional but recommended)
+  hikari:
+    maximum-pool-size: 10
+    minimum-idle: 5
+    connection-timeout: 30000
+    idle-timeout: 600000
+    max-lifetime: 1800000
+
+# Logging
+logging:
+  level:
+    root: INFO
+    com.example.expense_service: DEBUG
+    org.springframework.jdbc: DEBUG

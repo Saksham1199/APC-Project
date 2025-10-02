@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: console-client
+  main:
+    web-application-type: none
+
+logging:
+  level:
+    com.expensesplitter.console: INFO
