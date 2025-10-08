@@ -1,7 +1,10 @@
 package com.example.expense_service.dao;
 
-import com.example.expense_service.model.Expense;
-import com.example.expense_service.model.User;
+import java.math.BigDecimal;
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -10,10 +13,8 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
-import java.math.BigDecimal;
-import java.sql.PreparedStatement;
-import java.sql.Statement;
-import java.util.List;
+import com.example.expense_service.model.Expense;
+import com.example.expense_service.model.User;
 
 @Repository
 public class ExpenseDAO {
@@ -83,7 +84,7 @@ public class ExpenseDAO {
                     "u.name as paid_by_name, g.name as group_name " +
                     "FROM expenses e " +
                     "LEFT JOIN users u ON e.paid_by = u.user_id " +
-                    "LEFT JOIN groups g ON e.group_id = g.group_id " +
+                    "LEFT JOIN `groups` g ON e.group_id = g.group_id " +
                     "WHERE e.group_id = ? " +
                     "ORDER BY e.date DESC";
         return jdbcTemplate.query(sql, expenseRowMapper, groupId);
@@ -94,7 +95,7 @@ public class ExpenseDAO {
                     "u.name as paid_by_name, g.name as group_name " +
                     "FROM expenses e " +
                     "LEFT JOIN users u ON e.paid_by = u.user_id " +
-                    "LEFT JOIN groups g ON e.group_id = g.group_id " +
+                    "LEFT JOIN `groups` g ON e.group_id = g.group_id " +
                     "WHERE e.expense_id = ?";
         try {
             return jdbcTemplate.queryForObject(sql, expenseRowMapper, expenseId);
@@ -136,7 +137,7 @@ public class ExpenseDAO {
 
     // Helper method to check if group exists
     public boolean groupExists(int groupId) {
-        String sql = "SELECT COUNT(*) FROM groups WHERE group_id = ?";
+        String sql = "SELECT COUNT(*) FROM `groups` WHERE group_id = ?";
         Integer count = jdbcTemplate.queryForObject(sql, Integer.class, groupId);
         return count != null && count > 0;
     }
@@ -156,7 +157,7 @@ public class ExpenseDAO {
     }
 
     public String getGroupName(int groupId) {
-        String sql = "SELECT name FROM groups WHERE group_id = ?";
+        String sql = "SELECT name FROM `groups` WHERE group_id = ?";
         try {
             return jdbcTemplate.queryForObject(sql, String.class, groupId);
         } catch (EmptyResultDataAccessException e) {

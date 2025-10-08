@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.text.SimpleDateFormat;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 public class Expense {
     private int expenseId;
     private int groupId;
@@ -60,6 +62,8 @@ public class Expense {
     public String getGroupName() { return groupName; }
     public void setGroupName(String groupName) { this.groupName = groupName; }
 
+    // Ignore this method during JSON serialization/deserialization
+    @JsonIgnore
     public String getFormattedDate() {
         if (date != null) {
             SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");

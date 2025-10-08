@@ -1,12 +1,5 @@
 package com.example.console.client;
 
-import com.example.console.model.Expense;
-import com.example.console.model.Group;
-import com.example.console.model.User;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -17,12 +10,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
+import com.example.console.model.Expense;
+import com.example.console.model.Group;
+import com.example.console.model.User;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 public class ApiClient {
     private final String baseUrl;
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
 
-    // Constructor with configurable base URL
     public ApiClient(String baseUrl) {
         this.baseUrl = baseUrl != null ? baseUrl : "http://localhost:8080";
         this.httpClient = HttpClient.newBuilder()
@@ -31,12 +30,11 @@ public class ApiClient {
         this.objectMapper = new ObjectMapper();
     }
 
-    // Default constructor for backward compatibility
     public ApiClient() {
         this("http://localhost:8080");
     }
 
-    // User Operations
+    // ------------------ User Operations ------------------
     public ApiResponse<User> createUser(User user) {
         return executeRequest(() -> {
             String json = objectMapper.writeValueAsString(user);
@@ -79,7 +77,7 @@ public class ApiClient {
         });
     }
 
-    // Group Operations
+    // ------------------ Group Operations ------------------
     public ApiResponse<Group> createGroup(Group group) {
         return executeRequest(() -> {
             String json = objectMapper.writeValueAsString(group);
@@ -133,68 +131,71 @@ public class ApiClient {
         });
     }
 
-    // Expense Operations
-    public ApiResponse<Expense> createExpense(Expense expense) {
-        return executeRequest(() -> {
-            String json = objectMapper.writeValueAsString(expense);
-            HttpRequest request = buildPostRequest("/expenses", json);
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            return parseResponse(response, new TypeReference<Expense>() {}, "expense");
-        });
-    }
+   // ------------------ Expense Operations ------------------
+public ApiResponse<Expense> createExpense(Expense expense) {
+    return executeRequest(() -> {
+        if (expense.getAmount() == null) {
+            throw new IllegalArgumentException("Amount cannot be null");
+        }
 
-    public ApiResponse<List<Expense>> getExpensesByGroup(int groupId) {
-        return executeRequest(() -> {
-            HttpRequest request = buildGetRequest("/expenses/group/" + groupId);
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            return parseListResponse(response, "expenses", new TypeReference<List<Expense>>() {});
-        });
-    }
+        String json = objectMapper.writeValueAsString(expense);
+        HttpRequest request = buildPostRequest("/api/expenses", json);
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        return parseResponse(response, new TypeReference<Expense>() {}, "expense");
+    });
+}
 
-    public ApiResponse<Expense> getExpenseById(int expenseId) {
-        return executeRequest(() -> {
-            HttpRequest request = buildGetRequest("/expenses/" + expenseId);
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            return parseResponse(response, new TypeReference<Expense>() {}, "expense");
-        });
-    }
+public ApiResponse<List<Expense>> getExpensesByGroup(int groupId) {
+    return executeRequest(() -> {
+        HttpRequest request = buildGetRequest("/api/expenses/group/" + groupId);
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        return parseListResponse(response, "expenses", new TypeReference<List<Expense>>() {});
+    });
+}
 
-    public ApiResponse<Expense> updateExpense(int expenseId, Expense expense) {
-        return executeRequest(() -> {
-            String json = objectMapper.writeValueAsString(expense);
-            HttpRequest request = buildPutRequest("/expenses/" + expenseId, json);
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            return parseResponse(response, new TypeReference<Expense>() {}, "expense");
-        });
-    }
+public ApiResponse<Expense> getExpenseById(int expenseId) {
+    return executeRequest(() -> {
+        HttpRequest request = buildGetRequest("/api/expenses/" + expenseId);
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        return parseResponse(response, new TypeReference<Expense>() {}, "expense");
+    });
+}
 
-    public ApiResponse<Void> deleteExpense(int expenseId) {
-        return executeRequest(() -> {
-            HttpRequest request = buildDeleteRequest("/expenses/" + expenseId);
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            return parseVoidResponse(response);
-        });
-    }
+public ApiResponse<Expense> updateExpense(int expenseId, Expense expense) {
+    return executeRequest(() -> {
+        String json = objectMapper.writeValueAsString(expense);
+        HttpRequest request = buildPutRequest("/api/expenses/" + expenseId, json);
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        return parseResponse(response, new TypeReference<Expense>() {}, "expense");
+    });
+}
 
-    public ApiResponse<Map<String, Object>> calculateBalances(int groupId) {
-        return executeRequest(() -> {
-            HttpRequest request = buildGetRequest("/expenses/group/" + groupId + "/balances");
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            
-            JsonNode responseNode = objectMapper.readTree(response.body());
-            boolean success = responseNode.get("success").asBoolean();
-            String message = responseNode.get("message").asText();
-            
-            if (success) {
-                Map<String, Object> data = objectMapper.convertValue(responseNode, new TypeReference<Map<String, Object>>() {});
-                return new ApiResponse<>(true, message, data);
-            } else {
-                return new ApiResponse<>(false, message, null);
-            }
-        });
-    }
+public ApiResponse<Void> deleteExpense(int expenseId) {
+    return executeRequest(() -> {
+        HttpRequest request = buildDeleteRequest("/api/expenses/" + expenseId);
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        return parseVoidResponse(response);
+    });
+}
 
-    // Async versions for better performance
+public ApiResponse<Map<String, Object>> calculateBalances(int groupId) {
+    return executeRequest(() -> {
+        HttpRequest request = buildGetRequest("/api/expenses/group/" + groupId + "/balances");
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+        JsonNode responseNode = objectMapper.readTree(response.body());
+        boolean success = responseNode.has("success") && responseNode.get("success").asBoolean();
+        String message = responseNode.has("message") ? responseNode.get("message").asText() : "Unknown error";
+
+        Map<String, Object> data = success && responseNode.has("balances")
+                ? objectMapper.convertValue(responseNode.get("balances"), new TypeReference<Map<String, Object>>() {})
+                : null;
+
+        return new ApiResponse<>(success, message, data);
+    });
+}
+
+    // ------------------ Async versions ------------------
     public CompletableFuture<ApiResponse<List<User>>> getAllUsersAsync() {
         return CompletableFuture.supplyAsync(this::getAllUsers);
     }
@@ -203,7 +204,7 @@ public class ApiClient {
         return CompletableFuture.supplyAsync(this::getAllGroupsWithMembers);
     }
 
-    // Helper methods for building requests
+    // ------------------ Helper Methods ------------------
     private HttpRequest buildGetRequest(String endpoint) {
         return HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + endpoint))
@@ -238,7 +239,6 @@ public class ApiClient {
                 .build();
     }
 
-    // Enhanced error handling with specific exception types
     private <T> ApiResponse<T> executeRequest(RequestExecutor<T> executor) {
         try {
             return executor.execute();
@@ -252,53 +252,44 @@ public class ApiClient {
         }
     }
 
-    // Functional interface for request execution
     @FunctionalInterface
     private interface RequestExecutor<T> {
         ApiResponse<T> execute() throws Exception;
     }
 
-    // Enhanced response parsing methods
     private <T> ApiResponse<T> parseResponse(HttpResponse<String> response, TypeReference<T> typeRef, String expectedDataField) throws IOException {
         JsonNode responseNode = objectMapper.readTree(response.body());
-        boolean success = responseNode.get("success").asBoolean();
-        String message = responseNode.get("message").asText();
-        
-        if (success && responseNode.has(expectedDataField)) {
-            T data = objectMapper.convertValue(responseNode.get(expectedDataField), typeRef);
-            return new ApiResponse<>(true, message, data);
-        }
-        
-        return new ApiResponse<>(false, message, null);
+        boolean success = responseNode.has("success") && responseNode.get("success").asBoolean();
+        String message = responseNode.has("message") ? responseNode.get("message").asText() : "Unknown error";
+
+        T data = success && responseNode.has(expectedDataField)
+                ? objectMapper.convertValue(responseNode.get(expectedDataField), typeRef)
+                : null;
+
+        return new ApiResponse<>(success, message, data);
     }
 
     private <T> ApiResponse<T> parseListResponse(HttpResponse<String> response, String dataField, TypeReference<T> typeRef) throws IOException {
         JsonNode responseNode = objectMapper.readTree(response.body());
-        boolean success = responseNode.get("success").asBoolean();
-        String message = responseNode.get("message").asText();
-        
-        if (success && responseNode.has(dataField)) {
-            T data = objectMapper.convertValue(responseNode.get(dataField), typeRef);
-            return new ApiResponse<>(true, message, data);
-        }
-        
-        return new ApiResponse<>(false, message, null);
+        boolean success = responseNode.has("success") && responseNode.get("success").asBoolean();
+        String message = responseNode.has("message") ? responseNode.get("message").asText() : "Unknown error";
+
+        T data = success && responseNode.has(dataField)
+                ? objectMapper.convertValue(responseNode.get(dataField), typeRef)
+                : null;
+
+        return new ApiResponse<>(success, message, data);
     }
 
     private ApiResponse<Void> parseVoidResponse(HttpResponse<String> response) throws IOException {
         JsonNode responseNode = objectMapper.readTree(response.body());
-        boolean success = responseNode.get("success").asBoolean();
-        String message = responseNode.get("message").asText();
-        
+        boolean success = responseNode.has("success") && responseNode.get("success").asBoolean();
+        String message = responseNode.has("message") ? responseNode.get("message").asText() : "Unknown error";
+
         return new ApiResponse<>(success, message, null);
     }
 
-    // Configuration methods
-    public String getBaseUrl() {
-        return baseUrl;
-    }
-
-    // Response wrapper class with additional utility methods
+    // ------------------ Response Wrapper ------------------
     public static class ApiResponse<T> {
         private final boolean success;
         private final String message;
@@ -314,11 +305,8 @@ public class ApiClient {
         public String getMessage() { return message; }
         public T getData() { return data; }
 
-        // Utility methods
         public T getDataOrThrow() {
-            if (!success) {
-                throw new RuntimeException("API call failed: " + message);
-            }
+            if (!success) throw new RuntimeException("API call failed: " + message);
             return data;
         }
 
@@ -328,7 +316,7 @@ public class ApiClient {
 
         @Override
         public String toString() {
-            return String.format("ApiResponse{success=%s, message='%s', data=%s}", 
+            return String.format("ApiResponse{success=%s, message='%s', data=%s}",
                     success, message, data);
         }
     }
